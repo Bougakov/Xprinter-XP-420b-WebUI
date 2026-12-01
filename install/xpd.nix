@@ -8,7 +8,7 @@
 #     inputs.xpd.url = "github:bougakov/Xprinter-XP-420b-WebUI";          # or path:/… while developing
 #     # ...
 #     imports = [ inputs.xpd.nixosModules.default ];   # registers the overlay -> pkgs.xpd
-#     services.xpd = { enable = true; lanInterface = "enp1s0"; };   # foxconn: "enp3s0"
+#     services.xpd = { enable = true; lanInterface = "eth0"; };   # set to your LAN interface
 #
 # Channel system config (no flakes): add an overlay so `pkgs.xpd` exists, then import this file:
 #     nixpkgs.overlays = [ (final: prev: {
@@ -75,6 +75,9 @@ in
       wantedBy = [ "multi-user.target" ];
       wants = [ "network-online.target" ];
       after = [ "network-online.target" ];
+      # Restart on a config change too: the service reads /etc/xpd/config.toml only at start, so
+      # without this a changed port/printerHost/transport would need a manual `systemctl restart`.
+      restartTriggers = [ config.environment.etc."xpd/config.toml".source ];
       environment.PYTHONUNBUFFERED = "1";
       serviceConfig = {
         ExecStart = "${lib.getExe cfg.package} --config /etc/xpd/config.toml";

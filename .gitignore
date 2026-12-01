@@ -1,0 +1,9 @@
+out/*
+!out/.gitkeep
+__pycache__/
+*.pyc
+/result
+/result-*
+.pytest_cache/
+*.egg-info/
+/archive/

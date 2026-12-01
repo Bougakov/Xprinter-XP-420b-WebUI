@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Xprinter</title>
+<meta name="description" content="Print notes, to-do lists, labels, images and codes on the Xprinter XP-420B">
+<meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1a18" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Xprinter">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="tab-note">
+<header class="top">
+  <div class="brand"><img src="icon.svg" alt="" width="28" height="28"><span>Xprinter</span></div>
+  <button id="status" class="status" type="button" title="Printer status">
+    <span class="dot"></span><span class="status-text">Connecting…</span>
+  </button>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="note" aria-selected="true">Note</button>
+  <button role="tab" data-tab="todo">To-do</button>
+  <button role="tab" data-tab="label">Label</button>
+  <button role="tab" data-tab="image">Image</button>
+  <button role="tab" data-tab="code">QR / Barcode</button>
+  <button role="tab" data-tab="history">History</button>
+</nav>
+
+<main>
+  <section class="editor">
+    <!-- Note -->
+    <form class="panel active" data-panel="note">
+      <textarea name="text" rows="12" placeholder="Type or paste a note. Formatting tips below." data-draft></textarea>
+      <details class="tips">
+        <summary>Formatting tips</summary>
+        <table>
+          <tr><td><code># Title</code></td><td>big heading</td></tr>
+          <tr><td><code>## Subtitle</code></td><td>smaller heading</td></tr>
+          <tr><td><code>**bold**</code></td><td><b>bold</b></td></tr>
+          <tr><td><code>_word_</code></td><td>lighter weight (the dot font has no italic)</td></tr>
+          <tr><td><code>~~word~~</code></td><td><s>struck through</s></td></tr>
+          <tr><td><code>- item</code> · <code>1. item</code></td><td>bulleted / numbered list</td></tr>
+          <tr><td><code>- [ ] task</code> · <code>- [x] done</code></td><td>☐ / ☑ check boxes</td></tr>
+          <tr><td><code>&gt; text</code></td><td>quote with a side bar</td></tr>
+          <tr><td><code>---</code></td><td>horizontal line</td></tr>
+          <tr><td><code>```qr</code><br><code>https://…</code><br><code>```</code></td><td>a QR code of the text between the two <code>```</code> lines</td></tr>
+          <tr><td><code>```</code><br><code>text</code><br><code>```</code></td><td>small fixed-width text, printed as typed</td></tr>
+        </table>
+        <p class="hint">Latin, Cyrillic and Hebrew all print in the dot-matrix body font. The preview is the exact image that prints.</p>
+      </details>
+      <div class="row">
+        <label>Links <select name="links"><option value="text">Text only</option><option value="url">Text + URL</option></select></label>
+      </div>
+      <div class="row checks">
+        <label><input type="checkbox" name="breaks" checked> New line = line break</label>
+      </div>
+      <div class="row end"><button type="button" class="btn ghost small" data-reset>Reset to defaults</button></div>
+    </form>
+
+    <!-- To-do -->
+    <form class="panel" data-panel="todo">
+      <textarea name="text" rows="12" placeholder="Paste from Things, or one to-do per line&#10;&#10;# Area&#10;## Project&#10;- [ ] Something to do" data-draft></textarea>
+      <div class="row">
+        <label class="grow">Title <input name="title" type="text" placeholder="optional" data-draft></label>
+      </div>
+      <div class="row checks">
+        <label><input type="checkbox" name="date" checked> Date header</label>
+        <label><input type="checkbox" name="skip_empty" checked> Skip empty headings</label>
+        <label><input type="checkbox" name="hide_done"> Hide done</label>
+      </div>
+      <div class="row end"><button type="button" class="btn ghost small" data-reset>Reset to defaults</button></div>
+    </form>
+
+    <!-- Label -->
+    <form class="panel" data-panel="label">
+      <textarea name="text" rows="3" placeholder="Label text (new line = new line)" data-draft></textarea>
+      <div class="row">
+        <label class="grow">Font <select name="font"></select></label>
+        <label>Align <select name="align"><option value="center">Centre</option><option value="left">Left</option><option value="right">Right</option></select></label>
+      </div>
+      <div class="row">
+        <label class="grow">Size <span class="out" data-for="scale"></span>
+          <input name="scale" type="range" min="10" max="100" step="5" value="100"></label>
+      </div>
+      <p class="hint">100% is as large as the text fits; the longest line decides. On label stock it fills one label.</p>
+      <div class="row checks">
+        <label><input type="checkbox" name="invert"> White on black</label>
+        <label><input type="checkbox" name="frame"> Frame</label>
+      </div>
+      <div class="row end"><button type="button" class="btn ghost small" data-reset>Reset to defaults</button></div>
+    </form>
+
+    <!-- Image -->
+    <form class="panel" data-panel="image">
+      <label class="drop" id="drop">
+        <input type="file" name="file" accept="image/*" hidden>
+        <span class="drop-text">Choose a photo or picture<br><small>or drop it here</small></span>
+      </label>
+      <p class="hint">Suggested image dimensions for a 75 × 120 mm label: 568px × 928px</p>
+      <div class="cropper" id="cropper" hidden>
+        <canvas id="crop-src"></canvas>
+        <div class="crop-box" id="crop-box">
+          <span class="crop-h nw" data-h="nw"></span><span class="crop-h ne" data-h="ne"></span>
+          <span class="crop-h sw" data-h="sw"></span><span class="crop-h se" data-h="se"></span>
+        </div>
+      </div>
+      <div class="row" id="crop-tools" hidden>
+        <span class="hint grow-text">Drag the corners to crop, or the frame to move it.</span>
+        <button type="button" class="btn ghost small" id="crop-reset">Reset crop</button>
+        <button type="button" class="btn ghost small" id="rotate" title="Rotate 90°">⟳ Rotate</button>
+      </div>
+      <div class="row">
+        <label class="grow">Dither <select name="algo"><option value="fs">Floyd–Steinberg (photos)</option><option value="atkinson">Atkinson (crisp)</option><option value="threshold">Threshold (line art, screenshots)</option></select></label>
+      </div>
+      <div class="row">
+        <label class="grow">Brightness <span class="out" data-for="brightness">0</span><input name="brightness" type="range" min="-100" max="100" value="10"></label>
+        <label class="grow">Contrast <span class="out" data-for="contrast">0</span><input name="contrast" type="range" min="-100" max="100" value="0"></label>
+      </div>
+      <div class="row checks">
+        <label><input type="checkbox" name="strip"> Landscape along the strip (bigger)</label>
+        <label class="label-stock-only"><input type="checkbox" name="fit" checked> Fit on one label</label>
+      </div>
+      <div class="row end"><button type="button" class="btn ghost small" data-reset>Reset to defaults</button></div>
+    </form>
+
+    <!-- QR / Barcode -->
+    <form class="panel" data-panel="code">
+      <div class="seg" role="radiogroup">
+        <label><input type="radio" name="kind" value="qr" checked><span>QR code</span></label>
+        <label><input type="radio" name="kind" value="barcode"><span>Barcode</span></label>
+      </div>
+      <textarea name="data" rows="3" placeholder="https://… or any text" data-draft></textarea>
+      <div class="row">
+        <label class="grow">Caption <input name="caption" type="text" placeholder="optional" data-draft></label>
+        <label class="qr-only">Size <select name="size"><option value="0">Auto</option><option>4</option><option>6</option><option>8</option><option>10</option><option>12</option></select></label>
+        <label class="bc-only">Height <select name="height"><option value="10">10 mm</option><option value="15" selected>15 mm</option><option value="25">25 mm</option><option value="40">40 mm</option></select></label>
+      </div>
+      <p class="hint bc-only">Code 128: printable ASCII (Latin letters, digits, punctuation). The text prints under the bars unless a caption is given.</p>
+      <div class="row end"><button type="button" class="btn ghost small" data-reset>Clear</button></div>
+    </form>
+
+    <!-- History -->
+    <div class="panel" data-panel="history">
+      <div class="row end"><button type="button" class="btn ghost small" id="clear-history">Clear history</button></div>
+      <ul id="jobs" class="jobs"></ul>
+      <p class="hint" id="jobs-empty" hidden>Nothing printed yet.</p>
+    </div>
+  </section>
+
+  <section class="preview" aria-label="Print preview">
+    <div class="paper-wrap">
+      <div class="paper" id="paper"><img id="preview" alt=""><canvas id="canvas" hidden></canvas>
+        <p class="placeholder" id="placeholder">The preview appears here, at true print width.</p>
+      </div>
+    </div>
+    <p class="preview-meta" id="preview-meta"></p>
+  </section>
+</main>
+
+<footer class="bar" id="bar">
+  <label class="mini">Copies <input id="copies" type="number" min="1" max="20" value="1" inputmode="numeric"></label>
+  <label class="mini" title="What is loaded in the printer (shared by everyone)">Paper <select id="media"></select></label>
+  <button id="print" class="btn primary" type="button">Print</button>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="dither.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

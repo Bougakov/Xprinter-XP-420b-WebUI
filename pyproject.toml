@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "xpd"
+version = "0.1.0"
+description = "Web UI and LAN print server for the Xprinter XP-420B thermal label printer"
+readme = "README.md"
+requires-python = ">=3.11"            # tomllib
+license = { text = "MIT" }
+authors = [{ name = "Alexander" }]
+keywords = ["thermal-printer", "xprinter", "tspl", "label-printer", "aiohttp"]
+dependencies = [
+    "aiohttp",
+    "pillow",
+    "mistune",
+    "qrcode",
+    "fonttools",
+]
+
+[project.optional-dependencies]
+test = ["pytest", "pytest-aiohttp"]
+
+[project.scripts]
+xpd = "xpd.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/bougakov/Xprinter-XP-420b-WebUI"
+
+# The render engine (xpd/thermald/) is vendored from a companion ESC/POS printer project; the web UI
+# (xpd/web/) and the bundled OFL/DejaVu fonts (xpd/fonts/) ship as package data so the install is
+# fully self-contained — no files outside the Python package tree are read at runtime.
+[tool.setuptools.packages.find]
+include = ["xpd*"]
+
+[tool.setuptools.package-data]
+xpd = ["web/*", "fonts/*"]
